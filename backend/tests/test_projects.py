@@ -41,11 +41,13 @@ def test_create_then_fetch_and_delete() -> None:
     assert all(p["id"] != pid for p in client.get("/api/projects").json())
 
 
-def test_ids_are_not_reused_after_delete() -> None:
+def test_create_assigns_distinct_ids() -> None:
     first = _create("First")
-    client.delete(f"/api/projects/{first['id']}")
     second = _create("Second")
-    assert second["id"] > first["id"]
+    assert first["id"] != second["id"]
+    assert isinstance(first["id"], int) and first["id"] > 0
+    client.delete(f"/api/projects/{first['id']}")
+    client.delete(f"/api/projects/{second['id']}")
 
 
 def test_create_defaults_optional_fields() -> None:

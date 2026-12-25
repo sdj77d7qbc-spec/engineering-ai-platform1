@@ -29,7 +29,8 @@ Robot, AutoCAD, Tekla, Excel), an LLM/agent layer, MCP servers, and automated re
 # 1. Python backend + engineering libs
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-uvicorn backend.app.main:app --reload       # http://localhost:8000/docs
+alembic upgrade head                         # apply DB migrations (needs DATABASE_URL)
+uvicorn backend.app.main:app --reload        # http://localhost:8000/docs
 
 # 2. Frontend
 cd frontend && npm install && npm run dev    # http://localhost:3000

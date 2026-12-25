@@ -1,5 +1,5 @@
 """Pydantic schemas for projects."""
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProjectCreate(BaseModel):
@@ -9,4 +9,7 @@ class ProjectCreate(BaseModel):
 
 
 class Project(ProjectCreate):
+    # Allow building the response straight from a SQLAlchemy ORM object.
+    model_config = ConfigDict(from_attributes=True)
+
     id: int

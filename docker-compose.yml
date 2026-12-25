@@ -21,6 +21,9 @@ services:
       dockerfile: infrastructure/docker/backend.Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-eng}:${POSTGRES_PASSWORD:-eng}@db:5432/${POSTGRES_DB:-engineering}
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
     depends_on:

@@ -1,7 +1,8 @@
--- Initial database bootstrap. Alembic migrations manage the real schema.
-CREATE TABLE IF NOT EXISTS projects (
-    id          SERIAL PRIMARY KEY,
-    name        VARCHAR(200) NOT NULL,
-    client      VARCHAR(200) DEFAULT '',
-    description VARCHAR(2000) DEFAULT ''
-);
+-- Database bootstrap.
+--
+-- The schema is owned by Alembic migrations (see backend/migrations). Run
+-- `alembic upgrade head` to create/upgrade tables. The docker-compose backend
+-- service does this automatically on startup.
+--
+-- This file is intentionally left without DDL so there is a single source of
+-- truth for the schema.
