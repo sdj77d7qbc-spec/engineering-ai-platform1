@@ -43,6 +43,9 @@ pending a decision on direction:
 
 ## Quick start
 
+For full instructions (Docker, local dev, the web UI, the API, and the desktop
+app) see [`docs/USAGE.md`](docs/USAGE.md).
+
 ```bash
 # 1. Python backend + engineering libs
 python -m venv .venv && source .venv/bin/activate
