@@ -75,6 +75,24 @@ its address before `npm run dev` (the backend's CORS allowlist is configured via
 
 ---
 
+## Quick demo (no PostgreSQL)
+
+To try the API and the Projects feature without installing PostgreSQL, run the
+backend against a throwaway SQLite database:
+
+```bash
+pip install -e ".[dev]"      # once
+./scripts/demo.sh            # or: make demo
+```
+
+This points `DATABASE_URL` at a local SQLite file (`.demo.sqlite3`, git-ignored),
+applies the migration, and serves the API at http://localhost:8000/docs. Data
+persists in that file between runs; wipe it with `./scripts/demo.sh --reset`.
+Override the file with `DEMO_DB=...` and the port with `PORT=...`. For the web
+UI, start the frontend separately (`cd frontend && npm run dev`).
+
+---
+
 ## Using the web app
 
 Open **http://localhost:3000**:

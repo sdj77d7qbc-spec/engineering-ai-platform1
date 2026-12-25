@@ -1,10 +1,13 @@
-.PHONY: install dev test lint fmt type up down migrate migration
+.PHONY: install dev demo test lint fmt type up down migrate migration
 
 install:
 	pip install -e ".[dev,ai,reports,mcp]"
 
 dev:
 	uvicorn backend.app.main:app --reload
+
+demo:             ## run the backend on a throwaway SQLite db (no PostgreSQL needed)
+	./scripts/demo.sh
 
 migrate:          ## apply all migrations
 	alembic upgrade head

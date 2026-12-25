@@ -17,7 +17,11 @@ from backend.app.core.config import settings
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-    return create_engine(settings.database_url, pool_pre_ping=True, future=True)
+    url = settings.database_url
+    # SQLite (used by the demo script) is checked into one thread by default;
+    # FastAPI runs sync endpoints in a threadpool, so relax that.
+    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    return create_engine(url, pool_pre_ping=True, future=True, connect_args=connect_args)
 
 
 @lru_cache(maxsize=1)
