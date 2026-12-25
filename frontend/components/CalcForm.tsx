@@ -56,7 +56,7 @@ function Badge({ ok, text }: { ok: boolean; text: string }) {
 function renderValue(key: string, value: unknown) {
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") {
-    return <Badge ok={value} text={/adequate|^ok_|_ok$/.test(key) ? (value ? "PASS" : "FAIL") : String(value)} />;
+    return <Badge ok={value} text={/adequate|^ok_|_ok$|within_/.test(key) ? (value ? "PASS" : "FAIL") : String(value)} />;
   }
   if (key === "status" && typeof value === "string") {
     return <Badge ok={value.toUpperCase() === "PASS"} text={value} />;

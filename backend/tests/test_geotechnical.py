@@ -71,40 +71,58 @@ def test_bearing_validation(payload: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Retaining-wall stability (unchanged by the port)
+# Cantilever retaining-wall external stability
 # --------------------------------------------------------------------------- #
-def test_retaining_wall_stable() -> None:
-    resp = client.post(
-        "/api/geotechnical/retaining-wall/stability",
-        json={"resisting_moment": 420, "overturning_moment": 180,
-              "resisting_force": 95, "driving_force": 55},
-    )
+_WALL = {
+    "stem_height_m": 5.5, "base_thickness_m": 0.5, "base_width_m": 4.0,
+    "toe_length_m": 1.0, "stem_thickness_m": 0.5, "gamma_backfill_kn_m3": 18,
+    "phi_backfill_deg": 30, "surcharge_kpa": 10, "base_friction_angle_deg": 30,
+    "allowable_bearing_kpa": 200,
+}
+
+
+def test_retaining_wall_dry_passes() -> None:
+    resp = client.post("/api/geotechnical/retaining-wall/stability", json=_WALL)
     assert resp.status_code == 200
     body = resp.json()
-    assert body["fs_overturning"] == pytest.approx(2.33, abs=0.01)
-    assert body["fs_sliding"] == pytest.approx(1.73, abs=0.01)
+    assert body["ka"] == pytest.approx(0.3333, abs=1e-3)
+    assert body["fs_overturning"] == pytest.approx(3.36, abs=0.02)
+    assert body["fs_sliding"] == pytest.approx(1.74, abs=0.02)
+    assert body["within_middle_third"] is True
+    assert body["bearing_pressure_max_kpa"] <= body["allowable_bearing_kpa"]
     assert body["adequate"] is True
 
 
-def test_retaining_wall_fails_sliding() -> None:
+def test_retaining_wall_water_reduces_sliding() -> None:
     resp = client.post(
         "/api/geotechnical/retaining-wall/stability",
-        json={"resisting_moment": 420, "overturning_moment": 180,
-              "resisting_force": 60, "driving_force": 55},
+        json={**_WALL, "water_table_height_m": 3.0},
     )
     assert resp.status_code == 200
     body = resp.json()
+    # Water raises thrust and lowers effective weight -> sliding fails.
+    assert body["horizontal_thrust_kn"] > 128.0
     assert body["ok_sliding"] is False
+    assert body["adequate"] is False
+
+
+def test_retaining_wall_low_allowable_fails_bearing() -> None:
+    resp = client.post(
+        "/api/geotechnical/retaining-wall/stability",
+        json={**_WALL, "allowable_bearing_kpa": 100},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ok_bearing"] is False
     assert body["adequate"] is False
 
 
 @pytest.mark.parametrize(
     "payload",
     [
-        {"resisting_moment": 0, "overturning_moment": 180,
-         "resisting_force": 95, "driving_force": 55},  # <= 0
-        {"resisting_moment": 420, "overturning_moment": 180,
-         "resisting_force": 95},  # missing driving_force
+        {**_WALL, "base_width_m": 1.2},  # toe + stem leave no heel
+        {**_WALL, "water_table_height_m": 99.0},  # water above wall height
+        {k: v for k, v in _WALL.items() if k != "allowable_bearing_kpa"},  # missing required
     ],
 )
 def test_retaining_wall_validation(payload: dict) -> None:

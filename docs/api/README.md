@@ -11,7 +11,7 @@ Interactive docs at `/docs` (Swagger) and `/redoc` when the backend is running.
 | POST | `/api/structural/concrete/beam-flexure` | RC beam flexural design — sizes required As (ACI 318 **or** EC2) |
 | POST | `/api/structural/steel/tension-member` | Tension yielding + net-section rupture (AISC 360 **or** EC3) |
 | POST | `/api/geotechnical/soil/bearing-capacity` | Terzaghi strip-footing bearing capacity |
-| POST | `/api/geotechnical/retaining-wall/stability` | Overturning + sliding stability |
+| POST | `/api/geotechnical/retaining-wall/stability` | Cantilever wall external stability — Rankine active pressure → overturning, sliding, bearing/eccentricity (with surcharge + optional water table) |
 
 These calculations are ported from the `desktop/` engineering core: dual-code where
 noted, and each response includes an `assumptions`/limitations list. The bearing-capacity

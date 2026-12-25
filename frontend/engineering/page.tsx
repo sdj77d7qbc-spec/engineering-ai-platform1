@@ -50,10 +50,19 @@ const BEARING_FIELDS: CalcField[] = [
 ];
 
 const WALL_FIELDS: CalcField[] = [
-  { name: "resisting_moment", label: "Resisting moment", unit: "kN·m/m", default: 420 },
-  { name: "overturning_moment", label: "Overturning moment", unit: "kN·m/m", default: 180 },
-  { name: "resisting_force", label: "Resisting force", unit: "kN/m", default: 95 },
-  { name: "driving_force", label: "Driving force", unit: "kN/m", default: 55 },
+  { name: "stem_height_m", label: "Stem height", unit: "m", default: 5.5 },
+  { name: "base_thickness_m", label: "Base thickness", unit: "m", default: 0.5 },
+  { name: "base_width_m", label: "Base width B", unit: "m", default: 4.0 },
+  { name: "toe_length_m", label: "Toe length", unit: "m", default: 1.0 },
+  { name: "stem_thickness_m", label: "Stem thickness", unit: "m", default: 0.5 },
+  { name: "gamma_backfill_kn_m3", label: "Backfill γ", unit: "kN/m³", default: 18 },
+  { name: "phi_backfill_deg", label: "Backfill φ'", unit: "°", default: 30 },
+  { name: "surcharge_kpa", label: "Surcharge q", unit: "kPa", default: 10 },
+  { name: "gamma_concrete_kn_m3", label: "Concrete γ", unit: "kN/m³", default: 24 },
+  { name: "base_friction_angle_deg", label: "Base friction δ", unit: "°", default: 30 },
+  { name: "base_adhesion_kpa", label: "Base adhesion", unit: "kPa", default: 0 },
+  { name: "water_table_height_m", label: "Water table (above base)", unit: "m", default: 0 },
+  { name: "allowable_bearing_kpa", label: "Allowable bearing", unit: "kPa", default: 200 },
   { name: "fs_ot_min", label: "Min FS overturning", default: 2.0, step: 0.1 },
   { name: "fs_sl_min", label: "Min FS sliding", default: 1.5, step: 0.1 },
 ];
@@ -91,8 +100,8 @@ export default function Engineering() {
           fields={BEARING_FIELDS}
         />
         <CalcForm
-          title="Retaining-wall stability"
-          code="Overturning + sliding"
+          title="Cantilever retaining-wall stability"
+          code="Rankine — overturning + sliding + bearing"
           endpoint="/api/geotechnical/retaining-wall/stability"
           fields={WALL_FIELDS}
         />

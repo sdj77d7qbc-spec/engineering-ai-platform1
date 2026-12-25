@@ -1,6 +1,10 @@
 """Smoke tests for the engineering calculation library (ported dual-code core)."""
 import pytest
 
+from engineering.geotechnical.retaining_wall.stability import (
+    RetainingWallInput,
+    analyze_retaining_wall,
+)
 from engineering.geotechnical.soil.bearing_capacity import (
     StripFootingInput,
     terzaghi_strip_footing,
@@ -83,4 +87,19 @@ def test_bearing_phi_30_factors() -> None:
     )
     assert r.nq == pytest.approx(18.401, abs=0.01)
     assert r.ngamma == pytest.approx(15.07, abs=0.01)
+    assert r.adequate is True
+
+
+def test_retaining_wall_overturning_and_bearing() -> None:
+    r = analyze_retaining_wall(
+        RetainingWallInput(
+            stem_height_m=5.5, base_thickness_m=0.5, base_width_m=4.0, toe_length_m=1.0,
+            stem_thickness_m=0.5, gamma_backfill_kn_m3=18, phi_backfill_deg=30,
+            surcharge_kpa=10, base_friction_angle_deg=30, allowable_bearing_kpa=200,
+        )
+    )
+    assert r.ka == pytest.approx(0.3333, abs=1e-3)
+    assert r.fs_overturning == pytest.approx(3.36, abs=0.02)
+    assert r.fs_sliding == pytest.approx(1.74, abs=0.02)
+    assert r.within_middle_third is True
     assert r.adequate is True
