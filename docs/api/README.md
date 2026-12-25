@@ -6,6 +6,8 @@ Interactive docs at `/docs` (Swagger) and `/redoc` when the backend is running.
 |--------|------|-------------|
 | GET | `/health` | Liveness probe |
 | GET/POST | `/api/projects` | List / create projects |
+| GET | `/api/projects/{id}` | Fetch one project (404 if missing) |
+| DELETE | `/api/projects/{id}` | Delete a project (204; 404 if missing) |
 | POST | `/api/structural/concrete/beam-flexure` | ACI 318 beam flexure check |
 | POST | `/api/structural/steel/tension-member` | AISC 360 tensile yielding check |
 | POST | `/api/geotechnical/soil/bearing-capacity` | Terzaghi bearing capacity |
