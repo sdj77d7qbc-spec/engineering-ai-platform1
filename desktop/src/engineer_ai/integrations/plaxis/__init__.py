@@ -1,0 +1,1 @@
+"""Software integration adapter."""

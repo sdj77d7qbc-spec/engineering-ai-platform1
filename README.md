@@ -22,6 +22,24 @@ Robot, AutoCAD, Tekla, Excel), an LLM/agent layer, MCP servers, and automated re
 | `infrastructure/` | Docker & database provisioning |
 | `docs/` | Architecture, API and engineering documentation |
 | `scripts/` | Dev & ops helper scripts |
+| `desktop/` | **ENGINEER AI v0.2.0** — a separate local-first PySide6 desktop prototype (see note below) |
+
+## Two parallel codebases (direction TBD)
+
+This repository currently holds **two different takes** on the product, kept side by side
+pending a decision on direction:
+
+1. **Web platform** (repo root: `backend/`, `frontend/`, `engineering/`, …) — the
+   FastAPI + Next.js stack documented in this README.
+2. **`desktop/` — ENGINEER AI v0.2.0** — a self-contained, local-first, bilingual
+   (EN/Khmer) **PySide6 desktop** app with its own `pyproject.toml`, SQLite store,
+   dual-code calculations (ACI *and* Eurocode), and integration adapter scaffolds for
+   Revit / PLAXIS / CSI. It is **not** built, tested, or deployed by the web platform's
+   tooling or CI. See [`desktop/README.md`](desktop/README.md).
+
+> The two stacks have a richer engineering core in `desktop/` and a fuller web/API/DB
+> story at the root. They also differ on some engineering conventions (e.g. the Terzaghi
+> Nγ formula and the φ=0 value of Nc). No merge has been performed.
 
 ## Quick start
 
