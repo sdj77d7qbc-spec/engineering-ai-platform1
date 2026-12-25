@@ -1,0 +1,8 @@
+:root { --fg: #11181c; --bg: #ffffff; --accent: #0b5cad; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+.site-header { display: flex; gap: 1.5rem; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; }
+.site-header nav { display: flex; gap: 1rem; }
+.site-header a { color: var(--accent); text-decoration: none; }
+.site-main { padding: 1.5rem; max-width: 960px; margin: 0 auto; }
+h1 { color: var(--accent); }

@@ -1,0 +1,18 @@
+# {{ title }}
+
+**Project:** {{ project }}
+**Engineer:** {{ engineer }}
+**Date:** {{ date }}
+**Governing code:** {{ code }}
+
+## Inputs
+{% for k, v in inputs.items() %}- **{{ k }}**: {{ v }}
+{% endfor %}
+
+## Calculation
+{{ calculation }}
+
+## Result
+{{ result }}
+
+> Results must be independently verified by a licensed engineer.
