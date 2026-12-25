@@ -39,6 +39,9 @@ packages = ["backend", "engineering", "integrations", "ai", "mcp", "reports"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# desktop/ is a separate project (ENGINEER AI) with its own tooling and config;
+# it is not linted/tested/deployed by the web platform.
+extend-exclude = ["desktop"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "W"]

@@ -3,30 +3,50 @@
 import { CalcForm, type CalcField } from "@/components/CalcForm";
 
 const BEAM_FIELDS: CalcField[] = [
+  {
+    name: "standard",
+    label: "Standard",
+    type: "select",
+    default: "ACI318",
+    options: [
+      { value: "ACI318", label: "ACI 318" },
+      { value: "EC2", label: "Eurocode 2 (EN 1992-1-1)" },
+    ],
+  },
   { name: "b", label: "Width b", unit: "mm", default: 300 },
-  { name: "d", label: "Effective depth d", unit: "mm", default: 450 },
-  { name: "fc", label: "Concrete f'c", unit: "MPa", default: 30 },
-  { name: "fy", label: "Steel fy", unit: "MPa", default: 420 },
-  { name: "as_provided", label: "Steel area As", unit: "mm²", default: 1200 },
-  { name: "mu", label: "Factored moment Mu", unit: "kN·m", default: 150 },
-  { name: "phi", label: "φ factor", default: 0.9, step: 0.05 },
+  { name: "d", label: "Effective depth d", unit: "mm", default: 500 },
+  { name: "fc", label: "Concrete f'c / fck", unit: "MPa", default: 30 },
+  { name: "fy", label: "Steel fy / fyk", unit: "MPa", default: 500 },
+  { name: "mu", label: "Moment Mu / MEd", unit: "kN·m", default: 120 },
 ];
 
 const TENSION_FIELDS: CalcField[] = [
-  { name: "ag", label: "Gross area Ag", unit: "mm²", default: 5000 },
-  { name: "fy", label: "Yield Fy", unit: "MPa", default: 350 },
-  { name: "pu", label: "Factored load Pu", unit: "kN", default: 1400 },
-  { name: "phi", label: "φ factor", default: 0.9, step: 0.05 },
+  {
+    name: "standard",
+    label: "Standard",
+    type: "select",
+    default: "AISC360",
+    options: [
+      { value: "AISC360", label: "AISC 360 (LRFD)" },
+      { value: "EC3", label: "Eurocode 3 (EN 1993-1-1)" },
+    ],
+  },
+  { name: "gross_area_mm2", label: "Gross area Ag", unit: "mm²", default: 2000 },
+  { name: "net_area_mm2", label: "Net area An", unit: "mm²", default: 1600 },
+  { name: "fy", label: "Yield Fy", unit: "MPa", default: 345 },
+  { name: "fu", label: "Ultimate Fu", unit: "MPa", default: 450 },
+  { name: "pu", label: "Factored load Pu", unit: "kN", default: 500 },
+  { name: "u_factor", label: "Shear-lag U", default: 1.0, step: 0.05 },
 ];
 
 const BEARING_FIELDS: CalcField[] = [
-  { name: "c", label: "Cohesion c", unit: "kPa", default: 10 },
-  { name: "surcharge", label: "Surcharge q", unit: "kPa", default: 20 },
-  { name: "gamma", label: "Unit weight γ", unit: "kN/m³", default: 18 },
-  { name: "b", label: "Footing width B", unit: "m", default: 2 },
-  { name: "phi_deg", label: "Friction angle φ", unit: "°", default: 30 },
-  { name: "fs", label: "Factor of safety", default: 3 },
-  { name: "applied", label: "Applied pressure", unit: "kPa", default: 250 },
+  { name: "width_m", label: "Footing width B", unit: "m", default: 2 },
+  { name: "embedment_m", label: "Embedment Df", unit: "m", default: 1 },
+  { name: "gamma_kn_m3", label: "Unit weight γ", unit: "kN/m³", default: 18 },
+  { name: "c_effective_kpa", label: "Cohesion c'", unit: "kPa", default: 10 },
+  { name: "phi_effective_deg", label: "Friction φ'", unit: "°", default: 30 },
+  { name: "factor_of_safety", label: "Factor of safety", default: 3 },
+  { name: "applied_kpa", label: "Applied pressure", unit: "kPa", default: 200 },
 ];
 
 const WALL_FIELDS: CalcField[] = [
@@ -48,25 +68,25 @@ export default function Engineering() {
       </p>
       <p className="calc-disclaimer">
         ⚠️ Simplified preliminary calculations — must be independently verified by
-        a licensed engineer against the governing code.
+        a licensed engineer against the governing code and National Annex.
       </p>
 
       <div className="calc-list">
         <CalcForm
-          title="Concrete beam flexure"
-          code="ACI 318"
+          title="RC beam flexural design"
+          code="ACI 318 / EN 1992-1-1 — sizes required As"
           endpoint="/api/structural/concrete/beam-flexure"
           fields={BEAM_FIELDS}
         />
         <CalcForm
           title="Steel tension member"
-          code="AISC 360 — gross-section yielding"
+          code="AISC 360 / EN 1993-1-1 — yielding + net-section rupture"
           endpoint="/api/structural/steel/tension-member"
           fields={TENSION_FIELDS}
         />
         <CalcForm
           title="Shallow foundation bearing capacity"
-          code="Terzaghi"
+          code="Terzaghi strip footing (drained)"
           endpoint="/api/geotechnical/soil/bearing-capacity"
           fields={BEARING_FIELDS}
         />

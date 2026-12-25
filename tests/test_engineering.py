@@ -1,23 +1,86 @@
-"""Smoke tests for the engineering calculation library."""
-from engineering.geotechnical.soil.bearing_capacity import bearing_factors_phi, terzaghi_qult
+"""Smoke tests for the engineering calculation library (ported dual-code core)."""
+import pytest
+
+from engineering.geotechnical.soil.bearing_capacity import (
+    StripFootingInput,
+    terzaghi_strip_footing,
+)
 from engineering.structural.concrete.beam import BeamFlexureInput, design_beam_flexure
-from engineering.structural.steel.tension_member import design_tensile_strength_yielding
+from engineering.structural.steel.tension_member import (
+    SteelTensionInput,
+    design_tension_member,
+)
 
 
-def test_beam_flexure_adequate() -> None:
-    i = BeamFlexureInput(b=300, d=450, fc=30, fy=420, as_provided=1200, mu=150)
-    r = design_beam_flexure(i)
-    assert r.phi_mn > 0
-    assert isinstance(r.adequate, bool)
+def test_beam_aci_sizes_reinforcement() -> None:
+    r = design_beam_flexure(
+        BeamFlexureInput(b=300, d=500, fc=30, fy=500, mu=120, standard="ACI318")
+    )
+    assert r.standard.startswith("ACI")
+    assert r.provided_as_mm2 >= r.required_as_mm2 > 0
+    assert r.design_moment_knm >= 120 - 1e-6
+    assert r.status == "PASS"
 
 
-def test_steel_tension_yielding() -> None:
-    # 5000 mm^2, fy=350 MPa -> Pn=1750 kN, φPn=1575 kN
-    phi_pn = design_tensile_strength_yielding(5000, 350)
-    assert abs(phi_pn - 1575.0) < 1e-6
+def test_beam_ec2_sizes_reinforcement() -> None:
+    r = design_beam_flexure(
+        BeamFlexureInput(b=300, d=500, fc=30, fy=500, mu=120, standard="EC2")
+    )
+    assert r.standard.startswith("EN 1992")
+    assert r.provided_as_mm2 >= r.required_as_mm2 > 0
+    assert r.tensile_strain is None
+    assert r.status == "PASS"
 
 
-def test_bearing_capacity_positive() -> None:
-    nq, nc, ngamma = bearing_factors_phi(30)
-    qult = terzaghi_qult(c=10, q=20, gamma=18, b=2.0, nc=nc, nq=nq, ngamma=ngamma)
-    assert qult > 0
+def test_beam_demand_exceeds_capacity_raises() -> None:
+    with pytest.raises(ValueError):
+        design_beam_flexure(
+            BeamFlexureInput(b=200, d=300, fc=25, fy=500, mu=900, standard="ACI318")
+        )
+
+
+def test_steel_tension_governing_rupture_aisc() -> None:
+    r = design_tension_member(
+        SteelTensionInput(gross_area_mm2=2000, net_area_mm2=1600, fy=345, fu=450, pu=500)
+    )
+    # yield = 0.90*345*2000/1000 = 621 kN; rupture = 0.75*450*1600*1.0/1000 = 540 kN
+    assert r.gross_yield_kn == pytest.approx(621.0)
+    assert r.net_rupture_kn == pytest.approx(540.0)
+    assert r.design_resistance_kn == pytest.approx(540.0)
+    assert r.governing_mode == "net-section rupture"
+    assert r.adequate is True
+
+
+def test_steel_tension_ec3_formula() -> None:
+    r = design_tension_member(
+        SteelTensionInput(
+            gross_area_mm2=2000, net_area_mm2=1600, fy=345, fu=450, standard="EC3"
+        )
+    )
+    # yield = 345*2000/1.0/1000 = 690; rupture = 0.9*450*1600/1.25/1000 = 518.4
+    assert r.gross_yield_kn == pytest.approx(690.0)
+    assert r.net_rupture_kn == pytest.approx(518.4)
+    assert r.utilization is None  # pu defaults to 0
+
+
+def test_bearing_phi_zero_uses_terzaghi_nc() -> None:
+    r = terzaghi_strip_footing(
+        StripFootingInput(
+            width_m=2, embedment_m=1, gamma_kn_m3=18, c_effective_kpa=10, phi_effective_deg=0
+        )
+    )
+    assert r.nc == pytest.approx(5.7)
+    assert r.nq == pytest.approx(1.0)
+    assert r.ngamma == pytest.approx(0.0)
+    assert r.allowable_gross_kpa > 0
+
+
+def test_bearing_phi_30_factors() -> None:
+    r = terzaghi_strip_footing(
+        StripFootingInput(
+            width_m=2, embedment_m=1, gamma_kn_m3=18, c_effective_kpa=10, phi_effective_deg=30
+        )
+    )
+    assert r.nq == pytest.approx(18.401, abs=0.01)
+    assert r.ngamma == pytest.approx(15.07, abs=0.01)
+    assert r.adequate is True

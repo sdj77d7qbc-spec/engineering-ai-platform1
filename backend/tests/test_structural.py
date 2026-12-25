@@ -1,4 +1,4 @@
-"""Tests for the structural design endpoints."""
+"""Tests for the structural design endpoints (ported dual-code core)."""
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,85 +8,101 @@ client = TestClient(app)
 
 
 # --------------------------------------------------------------------------- #
-# Concrete beam flexure (ACI 318)
+# RC beam flexural design (ACI 318 / EN 1992-1-1)
 # --------------------------------------------------------------------------- #
-def test_beam_flexure_adequate() -> None:
+def test_beam_aci_design() -> None:
     resp = client.post(
         "/api/structural/concrete/beam-flexure",
-        json={"b": 300, "d": 450, "fc": 30, "fy": 420, "as_provided": 1200, "mu": 150},
+        json={"b": 300, "d": 500, "fc": 30, "fy": 500, "mu": 120, "standard": "ACI318"},
     )
     assert resp.status_code == 200
     body = resp.json()
-    # a = As*fy / (0.85*fc*b); phi*Mn with phi=0.9 default
-    assert body["a_mm"] == pytest.approx(65.88, abs=0.05)
-    assert body["phi_mn_kn_m"] == pytest.approx(189.18, abs=0.05)
-    assert body["adequate"] is True
+    assert body["standard"].startswith("ACI")
+    assert body["required_as_mm2"] == pytest.approx(553.35, abs=1.0)
+    assert body["provided_as_mm2"] >= body["required_as_mm2"]
+    assert body["design_moment_knm"] >= 120 - 1e-6
+    assert body["status"] == "PASS"
+    assert isinstance(body["assumptions"], list) and body["assumptions"]
 
 
-def test_beam_flexure_inadequate() -> None:
-    # Same section but a demand that exceeds capacity.
+def test_beam_ec2_design() -> None:
     resp = client.post(
         "/api/structural/concrete/beam-flexure",
-        json={"b": 300, "d": 450, "fc": 30, "fy": 420, "as_provided": 1200, "mu": 250},
+        json={"b": 300, "d": 500, "fc": 30, "fy": 500, "mu": 120, "standard": "EC2"},
     )
     assert resp.status_code == 200
-    assert resp.json()["adequate"] is False
+    body = resp.json()
+    assert body["standard"].startswith("EN 1992")
+    assert body["tensile_strain"] is None
+    assert body["status"] == "PASS"
+
+
+def test_beam_demand_exceeds_returns_422() -> None:
+    resp = client.post(
+        "/api/structural/concrete/beam-flexure",
+        json={"b": 200, "d": 300, "fc": 25, "fy": 500, "mu": 900, "standard": "ACI318"},
+    )
+    assert resp.status_code == 422
+    assert "increase section" in resp.json()["detail"].lower()
 
 
 @pytest.mark.parametrize(
     "payload",
     [
-        {"b": -1, "d": 450, "fc": 30, "fy": 420, "as_provided": 1200, "mu": 150},  # b<=0
-        {"b": 300, "d": 450, "fc": 30, "fy": 420, "as_provided": 1200},  # missing mu
-        {"b": 300, "d": 450, "fc": 30, "fy": 420, "as_provided": 1200, "mu": 150, "phi": 2},
+        {"b": -1, "d": 500, "fc": 30, "fy": 500, "mu": 120},  # b <= 0
+        {"b": 300, "d": 500, "fc": 30, "fy": 500},  # missing mu
+        {"b": 300, "d": 500, "fc": 30, "fy": 500, "mu": 120, "standard": "XYZ"},  # bad standard
     ],
 )
-def test_beam_flexure_validation(payload: dict) -> None:
-    resp = client.post("/api/structural/concrete/beam-flexure", json=payload)
-    assert resp.status_code == 422
+def test_beam_validation(payload: dict) -> None:
+    assert client.post("/api/structural/concrete/beam-flexure", json=payload).status_code == 422
 
 
 # --------------------------------------------------------------------------- #
-# Steel tension member (AISC 360)
+# Steel tension member (AISC 360 / EN 1993-1-1)
 # --------------------------------------------------------------------------- #
-def test_tension_member_adequate() -> None:
+def test_steel_aisc_governing_rupture() -> None:
     resp = client.post(
         "/api/structural/steel/tension-member",
-        json={"ag": 5000, "fy": 350, "pu": 1400},
+        json={"gross_area_mm2": 2000, "net_area_mm2": 1600, "fy": 345, "fu": 450, "pu": 500},
     )
     assert resp.status_code == 200
     body = resp.json()
-    # phi*Pn = 0.9 * 350 * 5000 / 1000 = 1575 kN
-    assert body["phi_pn_kn"] == pytest.approx(1575.0)
+    assert body["gross_yield_kn"] == pytest.approx(621.0)
+    assert body["net_rupture_kn"] == pytest.approx(540.0)
+    assert body["design_resistance_kn"] == pytest.approx(540.0)
+    assert body["governing_mode"] == "net-section rupture"
     assert body["adequate"] is True
 
 
-def test_tension_member_inadequate() -> None:
+def test_steel_inadequate() -> None:
     resp = client.post(
         "/api/structural/steel/tension-member",
-        json={"ag": 5000, "fy": 350, "pu": 1600},
+        json={"gross_area_mm2": 2000, "net_area_mm2": 1600, "fy": 345, "fu": 450, "pu": 700},
     )
     assert resp.status_code == 200
     assert resp.json()["adequate"] is False
 
 
-def test_tension_member_default_pu_is_adequate() -> None:
-    # pu defaults to 0 -> any positive capacity is adequate.
+def test_steel_ec3() -> None:
     resp = client.post(
         "/api/structural/steel/tension-member",
-        json={"ag": 3000, "fy": 250},
+        json={"gross_area_mm2": 2000, "net_area_mm2": 1600, "fy": 345, "fu": 450,
+              "standard": "EC3"},
     )
     assert resp.status_code == 200
-    assert resp.json()["adequate"] is True
+    body = resp.json()
+    assert body["standard"].startswith("EN 1993")
+    assert body["utilization"] is None  # no demand supplied
 
 
 @pytest.mark.parametrize(
     "payload",
     [
-        {"ag": 0, "fy": 350},  # ag must be > 0
-        {"fy": 350},  # missing ag
+        {"gross_area_mm2": 2000, "net_area_mm2": 2500, "fy": 345, "fu": 450},  # net > gross
+        {"gross_area_mm2": 0, "net_area_mm2": 0, "fy": 345, "fu": 450},  # areas <= 0
+        {"net_area_mm2": 1600, "fy": 345, "fu": 450},  # missing gross
     ],
 )
-def test_tension_member_validation(payload: dict) -> None:
-    resp = client.post("/api/structural/steel/tension-member", json=payload)
-    assert resp.status_code == 422
+def test_steel_validation(payload: dict) -> None:
+    assert client.post("/api/structural/steel/tension-member", json=payload).status_code == 422
