@@ -67,6 +67,26 @@ const WALL_FIELDS: CalcField[] = [
   { name: "fs_sl_min", label: "Min FS sliding", default: 1.5, step: 0.1 },
 ];
 
+// RC design reuses the wall geometry/soil fields plus section-design inputs.
+const WALL_RC_FIELDS: CalcField[] = [
+  ...WALL_FIELDS.filter((f) => f.name !== "fs_ot_min" && f.name !== "fs_sl_min"),
+  {
+    name: "design_standard",
+    label: "RC standard",
+    type: "select",
+    default: "ACI318",
+    options: [
+      { value: "ACI318", label: "ACI 318" },
+      { value: "EC2", label: "Eurocode 2" },
+    ],
+  },
+  { name: "fck_mpa", label: "Concrete f'c / fck", unit: "MPa", default: 30 },
+  { name: "fy_mpa", label: "Rebar fy", unit: "MPa", default: 500 },
+  { name: "cover_mm", label: "Cover", unit: "mm", default: 50 },
+  { name: "bar_diameter_mm", label: "Bar diameter", unit: "mm", default: 16 },
+  { name: "load_factor", label: "Load factor", default: 1.6, step: 0.05 },
+];
+
 export default function Engineering() {
   return (
     <section>
@@ -104,6 +124,12 @@ export default function Engineering() {
           code="Rankine — overturning + sliding + bearing"
           endpoint="/api/geotechnical/retaining-wall/stability"
           fields={WALL_FIELDS}
+        />
+        <CalcForm
+          title="Retaining-wall RC design (stem, toe, heel)"
+          code="ACI 318 / EN 1992-1-1 — flexure + one-way shear"
+          endpoint="/api/structural/retaining-wall/rc-design"
+          fields={WALL_RC_FIELDS}
         />
       </div>
     </section>

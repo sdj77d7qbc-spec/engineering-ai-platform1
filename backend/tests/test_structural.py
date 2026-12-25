@@ -106,3 +106,44 @@ def test_steel_ec3() -> None:
 )
 def test_steel_validation(payload: dict) -> None:
     assert client.post("/api/structural/steel/tension-member", json=payload).status_code == 422
+
+
+# --------------------------------------------------------------------------- #
+# Retaining-wall RC design (stem / toe / heel)
+# --------------------------------------------------------------------------- #
+_WALL_RC = {
+    "stem_height_m": 5.5, "base_thickness_m": 0.5, "base_width_m": 4.0, "toe_length_m": 1.0,
+    "stem_thickness_m": 0.5, "gamma_backfill_kn_m3": 18, "phi_backfill_deg": 30,
+    "surcharge_kpa": 10, "base_friction_angle_deg": 30, "allowable_bearing_kpa": 200,
+    "fck_mpa": 30, "fy_mpa": 500, "design_standard": "ACI318", "load_factor": 1.6,
+}
+
+
+def test_retaining_wall_rc_design() -> None:
+    resp = client.post("/api/structural/retaining-wall/rc-design", json=_WALL_RC)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["design_standard"] == "ACI 318"
+    assert body["stem"]["design_moment_knm_per_m"] == pytest.approx(346.8, abs=1.0)
+    assert body["heel"]["design_moment_knm_per_m"] == pytest.approx(254.4, abs=2.0)
+    for el in ("stem", "toe", "heel"):
+        assert body[el]["required_as_mm2_per_m"] > 0
+        assert body[el]["shear_ok"] is True
+    assert body["adequate"] is True
+
+
+def test_retaining_wall_rc_ec2() -> None:
+    resp = client.post(
+        "/api/structural/retaining-wall/rc-design",
+        json={**_WALL_RC, "design_standard": "EC2"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["design_standard"] == "EN 1992-1-1"
+
+
+def test_retaining_wall_rc_bad_geometry_422() -> None:
+    resp = client.post(
+        "/api/structural/retaining-wall/rc-design",
+        json={**_WALL_RC, "base_width_m": 1.2},  # no heel
+    )
+    assert resp.status_code == 422

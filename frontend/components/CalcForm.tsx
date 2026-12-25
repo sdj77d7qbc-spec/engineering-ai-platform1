@@ -64,6 +64,32 @@ function renderValue(key: string, value: unknown) {
   return String(value);
 }
 
+function ResultTable({ data }: { data: Record<string, unknown> }) {
+  return (
+    <table className="calc-result">
+      <tbody>
+        {Object.entries(data)
+          .filter(([k]) => k !== "assumptions")
+          .map(([k, v]) =>
+            v && typeof v === "object" && !Array.isArray(v) ? (
+              <tr key={k}>
+                <th>{prettyKey(k)}</th>
+                <td>
+                  <ResultTable data={v as Record<string, unknown>} />
+                </td>
+              </tr>
+            ) : (
+              <tr key={k}>
+                <th>{prettyKey(k)}</th>
+                <td>{renderValue(k, v)}</td>
+              </tr>
+            ),
+          )}
+      </tbody>
+    </table>
+  );
+}
+
 export function CalcForm({ title, code, endpoint, fields }: Props) {
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(fields.map((f) => [f.name, f.default?.toString() ?? ""])),
@@ -144,18 +170,7 @@ export function CalcForm({ title, code, endpoint, fields }: Props) {
 
       {result && (
         <>
-          <table className="calc-result">
-            <tbody>
-              {Object.entries(result)
-                .filter(([k]) => k !== "assumptions")
-                .map(([k, v]) => (
-                  <tr key={k}>
-                    <th>{prettyKey(k)}</th>
-                    <td>{renderValue(k, v)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          <ResultTable data={result} />
           {assumptions && (
             <details className="calc-assumptions">
               <summary>Assumptions &amp; limitations ({assumptions.length})</summary>

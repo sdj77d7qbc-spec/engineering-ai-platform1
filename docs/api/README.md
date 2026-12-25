@@ -10,6 +10,7 @@ Interactive docs at `/docs` (Swagger) and `/redoc` when the backend is running.
 | DELETE | `/api/projects/{id}` | Delete a project (204; 404 if missing) |
 | POST | `/api/structural/concrete/beam-flexure` | RC beam flexural design — sizes required As (ACI 318 **or** EC2) |
 | POST | `/api/structural/steel/tension-member` | Tension yielding + net-section rupture (AISC 360 **or** EC3) |
+| POST | `/api/structural/retaining-wall/rc-design` | RC design of a cantilever wall's stem, toe & heel — flexure + one-way shear (ACI 318 **or** EC2) |
 | POST | `/api/geotechnical/soil/bearing-capacity` | Terzaghi strip-footing bearing capacity |
 | POST | `/api/geotechnical/retaining-wall/stability` | Cantilever wall external stability — Rankine active pressure → overturning, sliding, bearing/eccentricity (with surcharge + optional water table) |
 

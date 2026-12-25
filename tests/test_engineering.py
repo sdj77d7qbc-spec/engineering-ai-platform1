@@ -10,6 +10,10 @@ from engineering.geotechnical.soil.bearing_capacity import (
     terzaghi_strip_footing,
 )
 from engineering.structural.concrete.beam import BeamFlexureInput, design_beam_flexure
+from engineering.structural.concrete.retaining_wall import (
+    RetainingWallRCInput,
+    design_retaining_wall_rc,
+)
 from engineering.structural.steel.tension_member import (
     SteelTensionInput,
     design_tension_member,
@@ -103,3 +107,33 @@ def test_retaining_wall_overturning_and_bearing() -> None:
     assert r.fs_sliding == pytest.approx(1.74, abs=0.02)
     assert r.within_middle_third is True
     assert r.adequate is True
+
+
+def test_retaining_wall_rc_design() -> None:
+    r = design_retaining_wall_rc(
+        RetainingWallRCInput(
+            stem_height_m=5.5, base_thickness_m=0.5, base_width_m=4.0, toe_length_m=1.0,
+            stem_thickness_m=0.5, gamma_backfill_kn_m3=18, phi_backfill_deg=30,
+            surcharge_kpa=10, base_friction_angle_deg=30, allowable_bearing_kpa=200,
+            fck_mpa=30, fy_mpa=500, design_standard="ACI318", load_factor=1.6,
+        )
+    )
+    # Design moment = service × load_factor; stem ≈ 216.8 × 1.6 ≈ 347 kN·m/m.
+    assert r.stem.design_moment_knm_per_m == pytest.approx(346.8, abs=1.0)
+    assert r.heel.design_moment_knm_per_m == pytest.approx(254.4, abs=2.0)
+    for el in (r.stem, r.toe, r.heel):
+        assert el.required_as_mm2_per_m and el.required_as_mm2_per_m > 0
+        assert el.shear_ok is True
+    assert r.adequate is True
+
+
+def test_retaining_wall_rc_thin_stem_flags_failure() -> None:
+    # A very thin stem under a tall retained height cannot carry the moment.
+    r = design_retaining_wall_rc(
+        RetainingWallRCInput(
+            stem_height_m=7.0, base_thickness_m=0.3, base_width_m=4.0, toe_length_m=1.0,
+            stem_thickness_m=0.2, gamma_backfill_kn_m3=18, phi_backfill_deg=30,
+            allowable_bearing_kpa=400, fck_mpa=25, fy_mpa=500, load_factor=1.6,
+        )
+    )
+    assert r.adequate is False
